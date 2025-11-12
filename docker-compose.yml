@@ -1,0 +1,59 @@
+version: '3.8'
+
+services:
+  # Python 알고리즘 서버 (포트 5000)
+  algorithm:
+    build:
+      context: ../schdule-generator-algorithm
+      dockerfile: Dockerfile
+    container_name: schedule-algorithm
+    ports:
+      - "5000:5000"
+    networks:
+      - schedule-network
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:5000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
+  # Node.js 백엔드 서버 (포트 8000)
+  backend:
+    build:
+      context: ../schedule-generator
+      dockerfile: Dockerfile
+    container_name: schedule-backend
+    ports:
+      - "8000:8000"
+    depends_on:
+      algorithm:
+        condition: service_healthy
+    networks:
+      - schedule-network
+    volumes:
+      - ../schedule-generator/form:/app/form
+    restart: unless-stopped
+    environment:
+      - NODE_ENV=production
+
+  # React 프론트엔드 (포트 3000)
+  frontend:
+    build:
+      context: ../schedule-generator-front/schedule-generator
+      dockerfile: Dockerfile
+    container_name: schedule-frontend
+    ports:
+      - "3000:3000"
+    depends_on:
+      - backend
+    networks:
+      - schedule-network
+    restart: unless-stopped
+    stdin_open: true
+    tty: true
+
+networks:
+  schedule-network:
+    driver: bridge

@@ -1,0 +1,7 @@
+# Docker 관련
+*.log
+.env
+
+# OS
+.DS_Store
+Thumbs.db
